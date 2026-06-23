@@ -1,0 +1,258 @@
+<!-- ============================================================
+     FRAGMENT: No. 001 — Print It Loud (manifesto generator)
+     Loaded into #view by the router. No <head>, no shell header.
+     Styles are scoped under .loud-tool. Logic lives in initLoud(root)
+     which the router calls after injection, scoping all lookups to root.
+     ============================================================ -->
+<section class="loud-tool" aria-label="Manifesto Generator">
+  <style>
+    .loud-tool .tag {
+      display: inline-block;
+      background: var(--ink); color: var(--yellow);
+      font-family: var(--display);
+      font-size: 0.8rem; letter-spacing: 0.2em;
+      padding: 0.35rem 0.8rem; transform: rotate(-2deg);
+      margin-bottom: 1rem;
+    }
+    .loud-tool h1 {
+      font-family: var(--display);
+      font-size: clamp(2.6rem, 9vw, 5.5rem);
+      line-height: 0.84; margin: 0;
+      letter-spacing: -0.03em; text-transform: uppercase;
+      text-wrap: balance;
+      color: var(--paper); -webkit-text-stroke: 3px var(--ink);
+      text-shadow: var(--shadow);
+    }
+    .loud-tool .sub {
+      font-size: 1rem; line-height: 1.5; margin: 1.3rem 0 1.8rem;
+      max-width: 50ch; text-wrap: pretty; font-weight: 500; color: var(--ink);
+    }
+    .loud-tool .panel {
+      background: var(--paper); border: 4px solid var(--ink);
+      box-shadow: var(--shadow); padding: clamp(1.2rem, 4vw, 2rem);
+      margin-bottom: 2rem;
+    }
+    .loud-tool .controls-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1.2rem; align-items: end;
+    }
+    .loud-tool .field { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+    .loud-tool .field label, .loud-tool .group-label {
+      font-family: var(--display);
+      font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+    }
+    .loud-tool input[type="text"], .loud-tool select {
+      font-family: var(--mono); font-size: 1rem; padding: 0.7rem 0.8rem;
+      border: 3px solid var(--ink); background-color: #fff; color: var(--ink);
+      border-radius: 0; width: 100%;
+    }
+    .loud-tool input[type="text"]:focus-visible, .loud-tool select:focus-visible {
+      outline: none; box-shadow: var(--shadow-sm); transform: translate(-2px,-2px);
+    }
+    .loud-tool select { cursor: pointer; }
+    .loud-tool .swatches { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .loud-tool .swatch-btn {
+      width: 2.6rem; height: 2.6rem; border: 3px solid var(--ink);
+      cursor: pointer; padding: 0; touch-action: manipulation;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .loud-tool .swatch-btn:hover { transform: translate(-2px,-2px); box-shadow: var(--shadow-sm); }
+    .loud-tool .swatch-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--blue); }
+    .loud-tool .swatch-btn[aria-pressed="true"] { box-shadow: var(--shadow-sm); transform: translate(-2px,-2px); }
+    .loud-tool button.action {
+      font-family: var(--display);
+      font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 0.85rem 1.4rem; border: 4px solid var(--ink);
+      cursor: pointer; touch-action: manipulation; border-radius: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+    .loud-tool button.action:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--blue); }
+    .loud-tool .btn-make { background: var(--ink); color: var(--yellow); box-shadow: var(--shadow-sm); }
+    .loud-tool .btn-make:hover { transform: translate(-3px,-3px); box-shadow: 7px 7px 0 var(--blue); }
+    .loud-tool .btn-make:active { transform: translate(0,0); box-shadow: 2px 2px 0 var(--ink); }
+    .loud-tool .btn-copy { background: #fff; color: var(--ink); }
+    .loud-tool .btn-copy:hover { background: var(--cyan); transform: translate(-2px,-2px); box-shadow: var(--shadow-sm); }
+    .loud-tool .btn-row { display: flex; gap: 0.9rem; flex-wrap: wrap; margin-top: 1.4rem; }
+    .loud-tool .poster {
+      border: 5px solid var(--ink); box-shadow: var(--shadow);
+      padding: clamp(1.6rem, 6vw, 3.4rem); min-height: 320px;
+      display: flex; flex-direction: column; justify-content: center;
+      position: relative; overflow: hidden;
+      transition: background-color 0.25s ease;
+    }
+    .loud-tool .poster::after {
+      content: ""; position: absolute; inset: 0;
+      background-image: radial-gradient(var(--ink) 1.4px, transparent 1.4px);
+      background-size: 22px 22px; opacity: 0.10; pointer-events: none;
+    }
+    .loud-tool .m-num { font-family: var(--display); font-size: 0.9rem; letter-spacing: 0.25em; margin: 0 0 0.8rem; }
+    .loud-tool .m-line {
+      font-family: var(--display); font-size: clamp(1.7rem, 6vw, 3.6rem);
+      line-height: 0.92; margin: 0; text-transform: uppercase;
+      text-wrap: balance; overflow-wrap: anywhere; position: relative; z-index: 1;
+    }
+    .loud-tool .m-line .hl { background: var(--ink); padding: 0 0.12em; }
+    .loud-tool .empty {
+      font-family: var(--display); font-size: clamp(1.4rem,5vw,2.4rem);
+      text-transform: uppercase; opacity: 0.55; text-align: center;
+    }
+    .loud-tool .section-title {
+      font-family: var(--display); font-size: 1.4rem; text-transform: uppercase;
+      margin: 0 0 1rem; letter-spacing: 0.02em; color: var(--paper);
+      -webkit-text-stroke: 1px var(--ink); scroll-margin-top: 6rem;
+    }
+  </style>
+
+  <span class="tag">No. 001 — Print It Loud</span>
+  <h1>Loud</h1>
+  <p class="sub">A manifesto generator for people who refuse the gentle gradient. Pick a tone, set your subject, and forge a declaration worth printing on a wall.</p>
+
+  <div class="panel">
+    <div class="controls-grid">
+      <div class="field">
+        <label for="loud-subject">Your Subject</label>
+        <input type="text" id="loud-subject" name="subject" value="Design"
+          autocomplete="off" spellcheck="false" inputmode="text"
+          aria-label="Subject of the manifesto" placeholder="e.g. Coffee, Code, Chaos…" />
+      </div>
+      <div class="field">
+        <label for="loud-tone">Tone</label>
+        <select id="loud-tone" name="tone">
+          <option value="defiant">Defiant</option>
+          <option value="hopeful">Hopeful</option>
+          <option value="absurd">Absurd</option>
+          <option value="ruthless">Ruthless</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="group-label" id="loud-palette-label">Color Theme</span>
+        <div class="swatches" role="group" aria-labelledby="loud-palette-label" id="loud-swatches">
+          <button type="button" class="swatch-btn" data-bg="#ffd400" data-fg="#0d0d0d" style="background:#ffd400" aria-label="Yellow theme" aria-pressed="true"></button>
+          <button type="button" class="swatch-btn" data-bg="#ff5cb4" data-fg="#fdf6e3" style="background:#ff5cb4" aria-label="Pink theme" aria-pressed="false"></button>
+          <button type="button" class="swatch-btn" data-bg="#2b59ff" data-fg="#ffd400" style="background:#2b59ff" aria-label="Blue theme" aria-pressed="false"></button>
+          <button type="button" class="swatch-btn" data-bg="#14e0c8" data-fg="#0d0d0d" style="background:#14e0c8" aria-label="Cyan theme" aria-pressed="false"></button>
+          <button type="button" class="swatch-btn" data-bg="#ff6b1a" data-fg="#0d0d0d" style="background:#ff6b1a" aria-label="Orange theme" aria-pressed="false"></button>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="action btn-make" id="loud-make" type="button">Forge Manifesto</button>
+      <button class="action btn-copy" id="loud-copy" type="button">Copy Text</button>
+    </div>
+  </div>
+
+  <h2 class="section-title">The Declaration</h2>
+  <div class="poster" id="loud-poster" style="background:#ffd400;color:#0d0d0d" aria-live="polite" aria-atomic="true">
+    <p class="empty">Press “Forge Manifesto”…</p>
+  </div>
+</section>
+
+<script>
+// initLoud(root): called by the router after this fragment mounts.
+// Every lookup is scoped to `root` so multiple mounts never collide.
+function initLoud(root) {
+  "use strict";
+  var scope = root || document;
+  var subjectEl = scope.querySelector("#loud-subject");
+  var toneEl = scope.querySelector("#loud-tone");
+  var posterEl = scope.querySelector("#loud-poster");
+  var swatches = Array.prototype.slice.call(scope.querySelectorAll("#loud-swatches .swatch-btn"));
+  var theme = { bg: "#ffd400", fg: "#0d0d0d" };
+  var lastLines = [];
+
+  var BANKS = {
+    defiant: [
+      "We do not ask {s} for permission.", "{S} bends to no committee.",
+      "Burn the template. Keep the {s}.", "If {s} is safe, we are doing it wrong.",
+      "Loud {s} or nothing at all."
+    ],
+    hopeful: [
+      "Tomorrow’s {s} starts in this room.", "{S} is a promise we keep out loud.",
+      "Build {s} like someone is watching.", "Every great {s} begins unreasonably.",
+      "We choose {s} on purpose."
+    ],
+    absurd: [
+      "{S} is just spicy geometry.", "We salute the {s} that bites back.",
+      "Feed the {s}. Trust the {s}.", "{S} was a dare the whole time.",
+      "All hail the unreasonable {s}."
+    ],
+    ruthless: [
+      "Ship the {s}. Skip the apology.", "{S} owes you nothing. Take it anyway.",
+      "Mediocre {s} is the only failure.", "We delete what the {s} fears.",
+      "{S} without mercy. {S} without pause."
+    ]
+  };
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function fill(tpl, subject) {
+    var low = (subject || "").trim() || "everything";
+    var cap = low.charAt(0).toUpperCase() + low.slice(1);
+    return tpl.replace(/\{S\}/g, cap).replace(/\{s\}/g, low.toLowerCase());
+  }
+  function emphasize(line) {
+    var words = line.split(" "), idx = 0, max = 0;
+    words.forEach(function (w, i) {
+      var clean = w.replace(/[^A-Za-zА-Яа-я]/g, "");
+      if (clean.length > max) { max = clean.length; idx = i; }
+    });
+    var span = document.createElement("span");
+    span.className = "hl"; span.style.color = theme.bg; span.textContent = words[idx];
+    var frag = document.createDocumentFragment();
+    words.forEach(function (w, i) {
+      if (i > 0) frag.appendChild(document.createTextNode(" "));
+      frag.appendChild(i === idx ? span : document.createTextNode(w));
+    });
+    return frag;
+  }
+  function generate() {
+    var picks = shuffle(BANKS[toneEl.value] || BANKS.defiant).slice(0, 3);
+    lastLines = picks.map(function (t) { return fill(t, subjectEl.value); });
+    posterEl.style.background = theme.bg;
+    posterEl.style.color = theme.fg;
+    posterEl.innerHTML = "";
+    var num = document.createElement("p");
+    num.className = "m-num";
+    num.textContent = "MANIFESTO / " + toneEl.options[toneEl.selectedIndex].text.toUpperCase();
+    posterEl.appendChild(num);
+    lastLines.forEach(function (line) {
+      var p = document.createElement("p");
+      p.className = "m-line";
+      p.appendChild(emphasize(line));
+      posterEl.appendChild(p);
+    });
+  }
+  function copyText() {
+    if (!lastLines.length) { toast("Forge one first"); return; }
+    var text = lastLines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { toast("Copied to clipboard"); },
+        function () { toast("Copy failed — select & copy manually"); }
+      );
+    } else { toast("Clipboard unavailable — select & copy manually"); }
+  }
+
+  swatches.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      swatches.forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      theme = { bg: btn.getAttribute("data-bg"), fg: btn.getAttribute("data-fg") };
+      if (lastLines.length) generate();
+      else { posterEl.style.background = theme.bg; posterEl.style.color = theme.fg; }
+    });
+  });
+  scope.querySelector("#loud-make").addEventListener("click", generate);
+  scope.querySelector("#loud-copy").addEventListener("click", copyText);
+  subjectEl.addEventListener("keydown", function (e) { if (e.key === "Enter") generate(); });
+
+  // shared toast (defined by the shell helper below)
+  function toast(msg) { window.LoudLabToast ? window.LoudLabToast(msg) : console.log(msg); }
+}
+</script>

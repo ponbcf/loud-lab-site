@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0d0d0d" />
+<title>THE LOUD LAB — Tools</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<!-- Shared design tokens + shell styles. Tool fragments rely on these vars. -->
+<style>
+  :root {
+    color-scheme: light;
+    --yellow: #ffd400;
+    --pink: #ff5cb4;
+    --lime: #c6ff00;
+    --blue: #2b59ff;
+    --orange: #ff6b1a;
+    --violet: #9b5cff;
+    --cyan: #14e0c8;
+    --ink: #0d0d0d;
+    --paper: #fff8e7;
+    --display: "Archivo Black", Impact, sans-serif;
+    --mono: "DM Mono", ui-monospace, monospace;
+    --shadow: 8px 8px 0 var(--ink);
+    --shadow-sm: 4px 4px 0 var(--ink);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+
+  body {
+    background-color: var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: rgba(198,255,0,0.3);
+    overflow-x: hidden;
+  }
+
+  a.skip-link {
+    position: absolute; left: -999px; top: 0;
+    background: var(--lime); color: var(--ink);
+    padding: 0.6rem 1rem; z-index: 200;
+    text-decoration: none; font-family: var(--display);
+    border: 3px solid var(--ink);
+  }
+  a.skip-link:focus { left: 0; }
+
+  /* ---- App shell header (persists, never reloads) ---- */
+  .shell-head {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--ink);
+    border-bottom: 4px solid var(--lime);
+    padding: max(0.9rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 3rem) 0.9rem;
+  }
+  .shell-brand {
+    display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap;
+    margin-bottom: 0.9rem;
+  }
+  .shell-brand .mark {
+    font-family: var(--display);
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    text-transform: uppercase; letter-spacing: -0.02em;
+    color: var(--paper);
+  }
+  .shell-brand .mark .spark { color: var(--lime); }
+  .shell-brand .blurb { font-size: 0.8rem; color: #b9b9c4; }
+
+  /* ---- Tab strip (built from the page registry) ---- */
+  .tabs {
+    display: flex; gap: 0.6rem;
+    overflow-x: auto; padding-bottom: 0.5rem;
+    scrollbar-width: thin;
+  }
+  .tab {
+    flex: 0 0 auto;
+    font-family: var(--display);
+    font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 0.6rem 1rem;
+    border: 3px solid var(--lime);
+    background: transparent; color: var(--paper);
+    cursor: pointer; white-space: nowrap;
+    touch-action: manipulation; border-radius: 0;
+    transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+  }
+  .tab:hover { transform: translate(-2px,-2px); background: rgba(198,255,0,0.12); }
+  .tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--lime); }
+  .tab[aria-selected="true"] {
+    background: var(--lime); color: var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ---- Content region (fragments load here) ---- */
+  #view {
+    padding: clamp(1.4rem, 4vw, 2.6rem) clamp(1rem, 4vw, 3rem)
+             max(2.5rem, env(safe-area-inset-bottom));
+    max-width: 1180px; margin: 0 auto;
+    scroll-margin-top: 6rem;
+  }
+
+  .view-loading, .view-error {
+    font-family: var(--display);
+    text-transform: uppercase;
+    text-align: center;
+    padding: 4rem 1rem;
+    font-size: clamp(1.2rem, 4vw, 1.8rem);
+  }
+  .view-error { color: var(--pink); }
+  .view-error .retry {
+    display: inline-block; margin-top: 1.2rem;
+    font-family: var(--display); font-size: 0.9rem;
+    padding: 0.7rem 1.2rem; border: 3px solid var(--lime);
+    background: var(--lime); color: var(--ink); cursor: pointer;
+    text-transform: uppercase; border-radius: 0;
+  }
+  .view-error .retry:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--paper); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    .tab:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <a href="#view" class="skip-link">Skip to Content</a>
+
+  <header class="shell-head">
+    <div class="shell-brand">
+      <span class="mark">The Loud<span class="spark">Lab</span></span>
+      <span class="blurb" translate="no">Print It Loud · No. 001 →</span>
+    </div>
+    <!-- Tabs are injected by the router from the page registry -->
+    <div class="tabs" id="tabs" role="tablist" aria-label="Tools"></div>
+  </header>
+
+  <!-- Fragments load into here. role=tabpanel ties it to the active tab. -->
+  <main id="view" role="tabpanel" tabindex="-1" aria-live="polite">
+    <p class="view-loading">Loading…</p>
+  </main>
+
+  <!-- One shared toast for every tool. Fragments call window.LoudLabToast(msg). -->
+  <div id="toast" role="status" aria-live="polite"
+       style="position:fixed;bottom:1.4rem;left:50%;transform:translateX(-50%) translateY(160%);
+              background:var(--lime);color:var(--ink);font-family:var(--display);
+              padding:0.8rem 1.4rem;border:3px solid var(--ink);font-size:0.85rem;
+              letter-spacing:0.06em;z-index:300;transition:transform 0.3s cubic-bezier(0.16,1,0.3,1);">
+  </div>
+
+  <script>
+    // Shared toast helper — survives fragment swaps because it lives in the shell.
+    (function () {
+      var el = document.getElementById("toast");
+      var timer = null;
+      window.LoudLabToast = function (msg) {
+        el.textContent = msg;
+        el.style.transform = "translateX(-50%) translateY(0)";
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          el.style.transform = "translateX(-50%) translateY(160%)";
+        }, 2000);
+      };
+    })();
+  </script>
+
+  <script src="js/router.js"></script>
+</body>
+</html>
